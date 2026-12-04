@@ -6,6 +6,18 @@
 
 ---
 
+## 界面预览
+
+![印章设计大师主工作区 — 毫米级矢量画布、一键印泥做旧与防伪边纹](docs/screenshots/02-studio-aging.png)
+
+| 精选模板墙（15 套标准毫米预设） | 600 DPI 透明图导出 & Word / WPS 一键盖章 |
+| :---: | :---: |
+| ![精选模板墙](docs/screenshots/01-welcome-gallery.png) | ![透明图导出与 Word 一键盖章](docs/screenshots/03-export-word.png) |
+| **毫米级矢量工作室（极速改字 / 做旧 / 防伪纹）** | **民族文字双语排版 & 维/蒙/藏/彝浮动软键盘** |
+| ![主编辑工作区](docs/screenshots/02-studio-aging.png) | ![民族文字双语与软键盘](docs/screenshots/04-minority-bilingual.png) |
+
+---
+
 ## 核心亮点
 
 - **毫米级矢量画布与原位编辑**：实时毫米标尺、透明棋盘底纹、滚轮自由缩放、拖拽定位、参考底图叠放（支持透明度/缩放/旋转/置顶且绝不混入导出），支持**双击画布文字原位编辑**。
