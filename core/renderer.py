@@ -46,6 +46,44 @@ from .models import (
 _BUNDLED_QT_FAMILIES: Optional[dict[str, str]] = None
 _ICON_CACHE: dict[tuple[str, str, bool], QImage] = {}
 
+# Cross-platform fallback font chains (macOS / Linux) when Windows CJK fonts are absent
+_CROSS_PLATFORM_FONT_FALLBACKS: dict[str, tuple[str, ...]] = {
+    "simsun": ("Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "PingFang SC"),
+    "nsimsun": ("Songti SC", "STSong", "Noto Serif CJK SC", "PingFang SC"),
+    "宋体": ("Songti SC", "STSong", "Noto Serif CJK SC", "PingFang SC"),
+    "fangsong": ("STFangsong", "Songti SC", "STSong", "Noto Serif CJK SC", "PingFang SC"),
+    "仿宋": ("STFangsong", "Songti SC", "STSong", "Noto Serif CJK SC", "PingFang SC"),
+    "kaiti": ("Kaiti SC", "STKaiti", "Songti SC", "Noto Serif CJK SC", "PingFang SC"),
+    "楷体": ("Kaiti SC", "STKaiti", "Songti SC", "Noto Serif CJK SC", "PingFang SC"),
+    "simhei": ("Heiti SC", "PingFang SC", "STHeiti", "Hiragino Sans GB", "Noto Sans CJK SC"),
+    "黑体": ("Heiti SC", "PingFang SC", "STHeiti", "Hiragino Sans GB", "Noto Sans CJK SC"),
+    "microsoft yahei": ("PingFang SC", "Hiragino Sans GB", "Heiti SC", "Noto Sans CJK SC"),
+    "microsoft yahei ui": ("PingFang SC", "Hiragino Sans GB", "Heiti SC", "Noto Sans CJK SC"),
+    "微软雅黑": ("PingFang SC", "Hiragino Sans GB", "Heiti SC", "Noto Sans CJK SC"),
+    "arial": ("Helvetica Neue", "Helvetica", "PingFang SC", "DejaVu Sans"),
+    "microsoft uighur": ("Geeza Pro", "Al Nile", "Damascus", "Arial"),
+    "microsoft himalaya": ("Kailasa", "Kokonor", "PingFang SC"),
+    "mongolian baiti": ("PingFang SC", "STSong"),
+    "sil yi": ("PingFang SC", "STHeiti"),
+}
+
+
+def _select_available_family(preferred: str, available_families: set[str]) -> str:
+    """Return ``preferred`` if installed, otherwise pick the first installed fallback family."""
+    if not available_families:
+        return preferred
+    if preferred in available_families:
+        return preferred
+    lower_map = {fam.lower(): fam for fam in available_families}
+    if preferred.lower() in lower_map:
+        return lower_map[preferred.lower()]
+    for candidate in _CROSS_PLATFORM_FONT_FALLBACKS.get(preferred.lower(), ()):
+        if candidate in available_families:
+            return candidate
+        if candidate.lower() in lower_map:
+            return lower_map[candidate.lower()]
+    return preferred
+
 
 def _ensure_bundled_fonts_loaded() -> dict[str, str]:
     global _BUNDLED_QT_FAMILIES
@@ -58,25 +96,32 @@ def _ensure_bundled_fonts_loaded() -> dict[str, str]:
 
 
 def _resolve_qt_font_family(font_family: str) -> str:
-    """Resolve user-facing font names (incl. bundled & OS minority fonts) to Qt family names."""
+    """Resolve user-facing font names (incl. bundled & OS cross-platform fonts) to Qt family names."""
     name = (font_family or "SimSun").strip()
     loaded = _ensure_bundled_fonts_loaded()
+    available: set[str] = set()
+    if QGuiApplication.instance() is not None:
+        try:
+            available = set(QFontDatabase.families())
+        except Exception:
+            available = set()
+
     lower = name.lower()
     if lower in ("mongolian baiti", "microsoft himalaya", "microsoft uighur", "sil yi"):
-        return name
+        return _select_available_family(name, available)
     bundled_path = resolve_bundled_font_path(name)
     if bundled_path is not None:
         stem_lower = bundled_path.stem.lower()
         if "uighur" in stem_lower:
-            return loaded.get("uyghur", "Microsoft Uighur")
+            return _select_available_family(loaded.get("uyghur", "Microsoft Uighur"), available)
         if "彝" in stem_lower or stem_lower == "yi":
-            return loaded.get("yi", "SIL Yi")
+            return _select_available_family(loaded.get("yi", "SIL Yi"), available)
         if "蒙" in stem_lower or "mongol" in stem_lower:
             # Explicit legacy Mongolian TTF name ('蒙文图章体' / '?????')
             return "?????"
         if "藏" in stem_lower or "tibetan" in stem_lower:
             return "Tibetan Modern A"
-    return name
+    return _select_available_family(name, available)
 
 
 def _make_qfont(font_family: str, font_size_px: float, bold: bool) -> QFont:

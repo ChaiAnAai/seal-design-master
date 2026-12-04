@@ -1,10 +1,11 @@
-"""High-DPI PNG/SVG export, Windows transparent PNG clipboard, and Word/WPS 1-click insertion."""
+"""High-DPI PNG/SVG export, cross-platform transparent PNG clipboard, and Word/WPS 1-click insertion."""
 
 from __future__ import annotations
 
 from io import BytesIO
 from pathlib import Path
 import struct
+import sys
 import tempfile
 import time
 from typing import Any
@@ -131,13 +132,54 @@ def _build_dibv5_bytes(img: Image.Image, dpi: int) -> bytes:
     return header + masks_and_cs + tail + pixels
 
 
+def _copy_png_via_qt_clipboard(
+    png_bytes: bytes,
+    img: Image.Image,
+    info: dict[str, Any],
+) -> dict[str, Any]:
+    """Cross-platform clipboard copy via Qt QMimeData (macOS / Linux / non-pywin32 fallback).
+
+    Writes raw ``image/png`` bytes (preserving alpha channel + ``pHYs`` physical DPI)
+    alongside a ``QImage`` fallback so macOS Word / WPS / Pages / Keynote paste cleanly.
+    """
+    try:
+        from PySide6.QtCore import QByteArray, QMimeData
+        from PySide6.QtGui import QGuiApplication, QImage
+
+        app = QGuiApplication.instance()
+        if app is None:
+            info["error"] = "Qt QGuiApplication 尚未初始化，无法写入系统剪贴板。"
+            return info
+
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is None:
+            info["error"] = "无法访问系统剪贴板。"
+            return info
+
+        mime = QMimeData()
+        mime.setData("image/png", QByteArray(png_bytes))
+        info["formats"].append("image/png")
+
+        qimg = QImage.fromData(png_bytes, "PNG")
+        if not qimg.isNull():
+            mime.setImageData(qimg)
+            info["formats"].append("QImage")
+
+        clipboard.setMimeData(mime)
+        info["ok"] = True
+        return info
+    except Exception as exc:
+        info["error"] = f"Qt clipboard unavailable: {exc}"
+        return info
+
+
 def copy_seal_to_clipboard(
     doc: SealDocument,
     dpi: int | None = None,
     transparent: bool = True,
     margin_mm: float = 2.0,
 ) -> dict[str, Any]:
-    """Copy seal to Windows clipboard in both registered `"PNG"` (with pHYs DPI) and CF_DIBV5/CF_DIB."""
+    """Copy transparent PNG (with pHYs physical DPI) to system clipboard on Windows, macOS, and Linux."""
     img, use_dpi, total_w_mm, total_h_mm = _prepare_export_image(
         doc, dpi=dpi, transparent=transparent, margin_mm=margin_mm
     )
@@ -155,11 +197,13 @@ def copy_seal_to_clipboard(
         "formats": [],
     }
 
+    if sys.platform != "win32":
+        return _copy_png_via_qt_clipboard(png_bytes, img, info)
+
     try:
         import win32clipboard
-    except Exception as exc:
-        info["error"] = f"win32clipboard unavailable: {exc}"
-        return info
+    except Exception:
+        return _copy_png_via_qt_clipboard(png_bytes, img, info)
 
     opened = False
     try:
@@ -245,13 +289,27 @@ def insert_into_word_or_wps(
             ("WPS 文字", "WPS.Application"),
         ]
 
+    if sys.platform == "darwin":
+        clip = copy_seal_to_clipboard(doc, dpi=use_dpi, transparent=True, margin_mm=margin_mm)
+        if clip.get("ok"):
+            return (
+                False,
+                f"已自动复制透明高清印章到剪贴板（{meta['width_mm']:.1f}×{meta['height_mm']:.1f} mm @ {use_dpi} DPI），"
+                "请在 macOS Word / WPS / Pages 文档中按 ⌘+V 粘贴并设为「浮于文字上方」。",
+            )
+        return (
+            False,
+            "macOS 环境请使用「导出 PNG 图片」后拖入 Word / WPS / Pages 文档并设为「浮于文字上方」。",
+        )
+
     try:
         import win32com.client  # type: ignore
     except Exception:
         copy_seal_to_clipboard(doc, dpi=use_dpi, transparent=True, margin_mm=margin_mm)
+        paste_key = "⌘+V" if sys.platform == "darwin" else "Ctrl+V"
         return (
             False,
-            "当前环境不支持 Word/WPS COM 自动连接，已自动复制透明高清印章到剪贴板，请直接按 Ctrl+V 粘贴到文档并设为「浮于文字上方」。",
+            f"当前环境不支持 Word/WPS COM 自动连接，已自动复制透明高清印章到剪贴板，请直接按 {paste_key} 粘贴到文档并设为「浮于文字上方」。",
         )
 
     last_err = ""

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Optional
 
 from PySide6.QtCore import Qt
@@ -195,14 +196,20 @@ class ExportDialog(QDialog):
         right_col.addWidget(settings_card)
 
         # Primary action buttons
-        self.copy_clipboard_btn = QPushButton("一键复制透明印章到剪贴板 (Ctrl+V 粘入 Word/WPS)")
+        paste_key = "⌘+V" if sys.platform == "darwin" else "Ctrl+V"
+        self.copy_clipboard_btn = QPushButton(f"一键复制透明印章到剪贴板 ({paste_key} 粘入 Word/WPS)")
         self.copy_clipboard_btn.setObjectName("PrimaryButton")
         self.copy_clipboard_btn.setIcon(make_svg_icon("copy", "#FFFFFF", 16))
         self.copy_clipboard_btn.setMinimumHeight(38)
         self.copy_clipboard_btn.clicked.connect(self._on_copy_clipboard)
         right_col.addWidget(self.copy_clipboard_btn)
 
-        self.insert_word_btn = QPushButton("一键插入当前 Word / WPS 文档")
+        insert_label = (
+            "复制并指导粘贴到 Word / WPS / Pages"
+            if sys.platform == "darwin"
+            else "一键插入当前 Word / WPS 文档"
+        )
+        self.insert_word_btn = QPushButton(insert_label)
         self.insert_word_btn.setIcon(make_svg_icon("word", "#1D4ED8", 16))
         self.insert_word_btn.setMinimumHeight(34)
         self.insert_word_btn.clicked.connect(self._on_insert_word)
@@ -321,9 +328,10 @@ class ExportDialog(QDialog):
                 transparent=self.transparent_cb.isChecked(),
                 margin_mm=self.margin_spin.value(),
             )
+            paste_key = "⌘+V" if sys.platform == "darwin" else "Ctrl+V"
             self._show_feedback(
                 f"已复制透明印章到剪贴板（{info.get('width_px', '?')}×{info.get('height_px', '?')} px，"
-                f"{info.get('dpi', self.dpi_spin.value())} DPI），在 Word / WPS 中按 Ctrl+V 即可按真实毫米尺寸粘贴！"
+                f"{info.get('dpi', self.dpi_spin.value())} DPI），在 Word / WPS 中按 {paste_key} 即可按真实毫米尺寸粘贴！"
             )
         except Exception as exc:
             self._show_feedback(f"复制到剪贴板失败：{exc}", is_error=True)

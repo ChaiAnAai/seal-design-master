@@ -1,0 +1,6 @@
+# Keep shell scripts strictly LF so macOS/Linux runners never hit CRLF shebang errors
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

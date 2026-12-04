@@ -1,0 +1,78 @@
+name: Build & Release macOS DMG
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to upload DMG assets to (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            arch: arm64
+            label_arch: Apple Silicon M1/M2/M3/M4
+          - os: macos-15-intel
+            arch: x86_64
+            label_arch: Intel x86_64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run automated test suite on macOS
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          pytest tests -q
+
+      - name: Build macOS .app & .dmg
+        env:
+          APP_VERSION: "1.0.0"
+        run: |
+          chmod +x build_mac.sh
+          ./build_mac.sh
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SealDesignMaster-macos-${{ matrix.arch }}
+          path: release/*.dmg
+
+      - name: Attach DMG to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
+        run: |
+          DMG_FILE="$(ls release/SealDesignMaster-v*-macos-*.dmg | head -n 1)"
+          DMG_BASENAME="$(basename "$DMG_FILE")"
+          echo "Uploading $DMG_FILE to release $RELEASE_TAG ..."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${DMG_FILE}#印章设计大师 macOS 安装包 (${{ matrix.label_arch }} · ${DMG_BASENAME})" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${DMG_FILE}#印章设计大师 macOS 安装包 (${{ matrix.label_arch }} · ${DMG_BASENAME})" --title "印章设计大师 ${RELEASE_TAG}" --generate-notes
+          fi

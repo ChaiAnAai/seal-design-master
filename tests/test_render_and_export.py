@@ -319,11 +319,14 @@ def test_mongolian_and_tibetan_unicode_fonts():
     from PySide6.QtGui import QFontDatabase
 
     fonts = load_bundled_fonts(QFontDatabase)
-    assert fonts["uyghur"] == "Microsoft Uighur"
-    assert fonts["yi"] == "SIL Yi"
-    # On Windows with system fonts present, Mongolian & Tibetan prefer Unicode-capable OS fonts
-    assert fonts["mongolian"] == "Mongolian Baiti"
-    assert fonts["tibetan"] == "Microsoft Himalaya"
+    if "uyghur" in fonts:
+        assert fonts["uyghur"] == "Microsoft Uighur"
+    if "yi" in fonts:
+        assert fonts["yi"] == "SIL Yi"
+    if sys.platform == "win32":
+        # On Windows with system fonts present, Mongolian & Tibetan prefer Unicode-capable OS fonts
+        assert fonts["mongolian"] == "Mongolian Baiti"
+        assert fonts["tibetan"] == "Microsoft Himalaya"
 
     labels = get_script_display_labels(fonts)
     for script, lbl in labels.items():
@@ -423,13 +426,25 @@ def test_copy_seal_to_clipboard():
     assert res["dpi"] == 300
     assert res["width_mm"] == pytest.approx(46.0, abs=0.01)
     if res["ok"]:
-        assert "PNG" in res["formats"]
-        import win32clipboard
+        if sys.platform == "win32":
+            assert "PNG" in res["formats"]
+            import time
+            import win32clipboard
 
-        win32clipboard.OpenClipboard()
-        try:
-            cf_png = win32clipboard.RegisterClipboardFormat("PNG")
-            data = win32clipboard.GetClipboardData(cf_png)
-            assert isinstance(data, bytes) and data.startswith(b"\x89PNG\r\n\x1a\n")
-        finally:
-            win32clipboard.CloseClipboard()
+            opened = False
+            for _ in range(5):
+                try:
+                    win32clipboard.OpenClipboard()
+                    opened = True
+                    break
+                except Exception:
+                    time.sleep(0.05)
+            assert opened, "Could not open Windows clipboard for verification"
+            try:
+                cf_png = win32clipboard.RegisterClipboardFormat("PNG")
+                data = win32clipboard.GetClipboardData(cf_png)
+                assert isinstance(data, bytes) and data.startswith(b"\x89PNG\r\n\x1a\n")
+            finally:
+                win32clipboard.CloseClipboard()
+        else:
+            assert "image/png" in res["formats"]

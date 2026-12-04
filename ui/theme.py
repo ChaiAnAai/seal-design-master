@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import tempfile
 
 from PySide6.QtCore import QByteArray, QRectF, Qt
@@ -43,7 +44,7 @@ MODERN_LIGHT_QSS = """
 QWidget {
     background-color: #F8FAFC;
     color: #0F172A;
-    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font-family: "PingFang SC", "Microsoft YaHei UI", "Segoe UI", "Hiragino Sans GB", sans-serif;
     font-size: 9pt;
     selection-background-color: #D92626;
     selection-color: #FFFFFF;
@@ -728,17 +729,23 @@ def _ensure_checkmark_svg_url() -> str:
 
 
 def _resolved_modern_qss() -> str:
+    qss = MODERN_LIGHT_QSS
+    if sys.platform == "darwin":
+        qss = qss.replace("font-size: 9pt;", "font-size: 12px;")
     url = _ensure_checkmark_svg_url()
     if url:
-        return MODERN_LIGHT_QSS.replace("__CHECKMARK_SVG_URL__", url)
-    return MODERN_LIGHT_QSS.replace('    image: url("__CHECKMARK_SVG_URL__");\n', "")
+        return qss.replace("__CHECKMARK_SVG_URL__", url)
+    return qss.replace('    image: url("__CHECKMARK_SVG_URL__");\n', "")
 
 
 def apply_modern_theme(app: QApplication) -> None:
     """Apply the clean modern light studio palette, typography, and QSS to QApplication."""
     app.setStyle("Fusion")
 
-    base_font = QFont("Microsoft YaHei UI", 9)
+    if sys.platform == "darwin":
+        base_font = QFont("PingFang SC", 12)
+    else:
+        base_font = QFont("Microsoft YaHei UI", 9)
     base_font.setStyleHint(QFont.StyleHint.SansSerif)
     app.setFont(base_font)
 
