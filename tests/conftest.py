@@ -15,6 +15,8 @@ if str(_APP_ROOT) not in sys.path:
 import pytest
 from PySide6.QtWidgets import QApplication
 
+_SESSION_EXIT_STATUS: int = 0
+
 
 def _get_or_create_qapp() -> QApplication:
     inst = QApplication.instance()
@@ -29,7 +31,9 @@ def qapp() -> QApplication:
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    """Cleanly shut down Qt before Python interpreter teardown to prevent macOS/Windows PySide6 exit segfaults."""
+    """Cleanly shut down Qt before Python interpreter teardown."""
+    global _SESSION_EXIT_STATUS
+    _SESSION_EXIT_STATUS = int(exitstatus)
     app = QApplication.instance()
     if app is not None:
         try:
@@ -40,3 +44,11 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
                 app.shutdown()
         except Exception:
             pass
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """Work around Qt6 libqoffscreen.dylib static-destructor SIGSEGV on macOS 15 at exit."""
+    if sys.platform == "darwin" and os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(_SESSION_EXIT_STATUS)
