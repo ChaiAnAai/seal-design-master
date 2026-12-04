@@ -103,7 +103,17 @@ def test_render_all_shapes_and_inner_border():
         assert qimg.width() > 100 and qimg.height() > 100
 
 
-def test_icon_white_bg_removal_and_color_tinting():
+def test_icon_white_bg_removal_and_color_tinting(tmp_path: Path):
+    # Generate a self-contained white-background red icon PNG so test passes in standalone checkouts
+    sample_icon = tmp_path / "sample_white_bg_icon.png"
+    icon_img = Image.new("RGB", (128, 128), (255, 255, 255))
+    # Paint a solid dark-red square emblem in the center (white background around it must become transparent)
+    px = icon_img.load()
+    for y in range(28, 100):
+        for x in range(28, 100):
+            px[x, y] = (200, 20, 20)
+    icon_img.save(sample_icon, format="PNG")
+
     doc = SealDocument(
         name="icon_test",
         shape=SealShape.CIRCLE,
@@ -114,7 +124,7 @@ def test_icon_white_bg_removal_and_color_tinting():
             EmblemElement(
                 id="emblem_icon",
                 emblem_type="icon",
-                icon_path="A各类党徽/1.png",
+                icon_path=str(sample_icon),
                 size_mm=16.0,
                 tint_with_seal_color=True,
             )

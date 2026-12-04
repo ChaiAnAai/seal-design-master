@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             arch: arm64
             label_arch: Apple Silicon M1/M2/M3/M4
           - os: macos-15-intel
@@ -48,7 +48,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          pytest tests -q
+          pytest tests/test_cross_platform.py tests/test_render_and_export.py tests/test_legacy_and_assets.py -q
+          pytest tests/test_agreement.py tests/test_ui_smoke.py -q
 
       - name: Build macOS .app & .dmg
         env:

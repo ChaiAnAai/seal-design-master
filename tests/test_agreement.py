@@ -57,6 +57,8 @@ def test_agreement_scroll_speed_limit_blocks_fast_jump(qapp: QApplication, tmp_p
         required_seconds=DEFAULT_REQUIRED_SECONDS,
         require_active_window=False,
     )
+    # Stop wall-clock QTimer so test drives reading progress deterministically on busy CI runners
+    dlg._timer.stop()
     dlg.show()
     qapp.processEvents()
 
@@ -97,6 +99,9 @@ def test_agreement_scroll_speed_limit_blocks_fast_jump(qapp: QApplication, tmp_p
 
     # Rejecting does NOT accept agreement
     dlg.reject()
+    dlg.close()
+    dlg.deleteLater()
+    qapp.processEvents()
     assert not s.has_accepted_agreement(AGREEMENT_VERSION)
 
 
@@ -113,6 +118,8 @@ def test_agreement_inactive_window_pauses_timer(qapp: QApplication, tmp_path: Pa
     assert dlg.elapsed_seconds == 0.0
     assert dlg.remaining_seconds == 30
     dlg.reject()
+    dlg.close()
+    dlg.deleteLater()
 
 
 def test_agreement_unlocks_only_after_30s_scroll_bottom_and_checkbox(
@@ -125,6 +132,7 @@ def test_agreement_unlocks_only_after_30s_scroll_bottom_and_checkbox(
         required_seconds=30,
         require_active_window=False,
     )
+    dlg._timer.stop()
     dlg.show()
     qapp.processEvents()
 
@@ -153,6 +161,9 @@ def test_agreement_unlocks_only_after_30s_scroll_bottom_and_checkbox(
     assert dlg.result() == UserAgreementDialog.DialogCode.Accepted
     assert s.has_accepted_agreement(AGREEMENT_VERSION)
     assert s.agreement_accepted_at != ""
+    dlg.close()
+    dlg.deleteLater()
+    qapp.processEvents()
 
 
 def test_agreement_readonly_mode_and_ui_integration(qapp: QApplication, tmp_path: Path) -> None:
