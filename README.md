@@ -21,7 +21,7 @@
 
 ### 方式一：直接下载 Windows 安装包（推荐）
 
-前往本仓库的 **[Releases](https://github.com/ChaiAnAai/seal-design-master/releases)** 页面下载最新版 `印章设计大师_安装程序_v1.0.exe`，双击安装即可使用，无需预装 Python 环境，亦无需管理员权限。
+前往本仓库的 **[Releases](https://github.com/ChaiAnAai/seal-design-master/releases)** 页面下载最新版 `SealDesignMaster-Setup-v1.0.0-win64.exe`，双击安装即可使用，无需预装 Python 环境，亦无需管理员权限。
 
 ### 方式二：从源码运行
 
