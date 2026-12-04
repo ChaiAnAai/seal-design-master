@@ -31,15 +31,26 @@
 
 ## 下载与快速开始
 
-### 方式一：直接下载 Windows 安装包（推荐）
+### 方式一：直接下载免环境安装包（推荐，支持 Windows & macOS）
 
-前往本仓库的 **[Releases](https://github.com/ChaiAnAai/seal-design-master/releases)** 页面下载最新版 `SealDesignMaster-Setup-v1.0.0-win64.exe`，双击安装即可使用，无需预装 Python 环境，亦无需管理员权限。
+前往本仓库的 **[Releases v1.0.0](https://github.com/ChaiAnAai/seal-design-master/releases/tag/v1.0.0)** 页面选择对应系统下载，无需预装 Python 环境：
 
-### 方式二：从源码运行
+| 平台与芯片 | 安装包文件 | 大小 | 下载直链 |
+| :--- | :--- | :---: | :--- |
+| **Windows 10 / 11 (64 位)** | `SealDesignMaster-Setup-v1.0.0-win64.exe` | 50.5 MB | [下载 Windows 安装包](https://github.com/ChaiAnAai/seal-design-master/releases/download/v1.0.0/SealDesignMaster-Setup-v1.0.0-win64.exe) |
+| **macOS (Apple Silicon M1/M2/M3/M4)** | `SealDesignMaster-v1.0.0-macos-arm64.dmg` | 53.2 MB | [下载 Mac (Apple Silicon)](https://github.com/ChaiAnAai/seal-design-master/releases/download/v1.0.0/SealDesignMaster-v1.0.0-macos-arm64.dmg) |
+| **macOS (Intel x86_64)** | `SealDesignMaster-v1.0.0-macos-x86_64.dmg` | 59.0 MB | [下载 Mac (Intel)](https://github.com/ChaiAnAai/seal-design-master/releases/download/v1.0.0/SealDesignMaster-v1.0.0-macos-x86_64.dmg) |
+
+> **macOS 首次打开提示**：打开 `.dmg` 后将「印章设计大师.app」拖入 `Applications` 文件夹。由于开源版本未经过 Apple 付费开发者公证，首次双击若提示“无法验证开发者”或“已损坏”，请打开终端执行一次以下命令解除隔离属性即可正常运行：
+> ```bash
+> xattr -cr /Applications/印章设计大师.app
+> ```
+
+### 方式二：从源码运行（Windows / macOS / Linux）
 
 环境要求：Python 3.10+（推荐 Python 3.12）
 
-```powershell
+```bash
 git clone https://github.com/ChaiAnAai/seal-design-master.git
 cd seal-design-master
 pip install -r requirements.txt
@@ -75,11 +86,11 @@ python app.py --file "path/to/your_seal.json"
 
 ---
 
-## Word / WPS 一键透明盖章
+## Word / WPS / Pages 一键透明盖章
 
-1. 设计完成后按 **`Ctrl+Shift+C`**（或点击工具栏「复制透明图到 Word/WPS」）。
-2. 切换到 Word 或 WPS 文档，按 **`Ctrl+V`** 粘贴，图片将保留透明背景与精确物理毫米尺寸。
-3. 若已打开 Word / WPS 文档，也可在「导出对话框」或「工具」菜单中点击 **「一键插入当前 Word / WPS」**，自动以「浮于文字上方」环绕方式精确落章。
+1. 设计完成后按 **`Ctrl+Shift+C`**（macOS 为 **`⌘+Shift+C`**，或点击工具栏「复制透明图到 Word/WPS」）。
+2. 切换到 Word、WPS 或 macOS Pages 文档，按 **`Ctrl+V`**（macOS 为 **`⌘+V`**）粘贴，图片将保持透明背景与精确物理毫米尺寸。
+3. Windows 用户若已打开 Word / WPS 文档，也可在「导出对话框」或「工具」菜单中点击 **「一键插入当前 Word / WPS」**，自动以「浮于文字上方」环绕方式精确落章。
 
 ---
 
@@ -93,6 +104,7 @@ seal-design-master/
 ├── ui/                      # PySide6 界面：画布、属性检查器、素材面板、欢迎墙、民族软键盘等
 ├── tests/                   # 自动化测试套件（pytest）
 ├── build_exe.ps1            # Windows PyInstaller + Inno Setup 6 一键打包脚本
+├── build_mac.sh             # macOS PyInstaller + hdiutil 一键打包 .app / .dmg 脚本
 ├── installer.iss            # Inno Setup 6 安装包配置脚本
 ├── requirements.txt         # Python 依赖清单
 └── 启动印章设计大师.bat      # Windows 无黑框快速启动脚本
@@ -114,6 +126,14 @@ seal-design-master/
   pip install pyinstaller
   powershell -ExecutionPolicy Bypass -File .\build_exe.ps1
   ```
+
+- **自行打包 macOS `.app` 与 `.dmg` 镜像**：
+  ```bash
+  pip install -r requirements.txt pyinstaller
+  chmod +x build_mac.sh
+  ./build_mac.sh
+  ```
+  本仓库同时内置 [GitHub Actions 工作流](.github/workflows/release-macos.yml)，支持云端自动测试并同步构建 Apple Silicon (`arm64`) 与 Intel (`x86_64`) 双架构 `.dmg` 镜像。
 
 ---
 
