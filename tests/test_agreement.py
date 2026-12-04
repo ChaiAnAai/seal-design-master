@@ -23,14 +23,6 @@ from ui.export_dialog import ExportDialog
 from ui.main_window import MainWindow
 
 
-@pytest.fixture(scope="module")
-def qapp() -> QApplication:
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
-
-
 def _make_settings(tmp_path: Path, name: str = "agreement.ini") -> AppSettings:
     qs = QSettings(str(tmp_path / name), QSettings.Format.IniFormat)
     qs.clear()

@@ -15,25 +15,28 @@ if str(_APP_ROOT) not in sys.path:
 import pytest
 from PySide6.QtWidgets import QApplication
 
-# Keep a module-level strong reference so QApplication outlives all widgets at teardown
-_SESSION_QAPP: QApplication | None = None
-
 
 def _get_or_create_qapp() -> QApplication:
-    global _SESSION_QAPP
     inst = QApplication.instance()
     if inst is None:
-        _SESSION_QAPP = QApplication([])
-        return _SESSION_QAPP
-    if isinstance(inst, QApplication):
-        _SESSION_QAPP = inst
-        return inst
+        inst = QApplication([])
     return inst  # type: ignore[return-value]
-
-
-_get_or_create_qapp()
 
 
 @pytest.fixture(scope="session")
 def qapp() -> QApplication:
     return _get_or_create_qapp()
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Cleanly shut down Qt before Python interpreter teardown to prevent macOS/Windows PySide6 exit segfaults."""
+    app = QApplication.instance()
+    if app is not None:
+        try:
+            app.closeAllWindows()
+            app.processEvents()
+            app.quit()
+            if hasattr(app, "shutdown"):
+                app.shutdown()
+        except Exception:
+            pass

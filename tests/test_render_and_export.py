@@ -45,11 +45,8 @@ from core.settings import AppSettings
 
 
 @pytest.fixture(scope="session", autouse=True)
-def qt_app():
-    app = QGuiApplication.instance()
-    if app is None:
-        app = QGuiApplication([])
-    return app
+def qt_app(qapp):
+    return qapp
 
 
 def test_render_all_13_presets():

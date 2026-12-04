@@ -20,19 +20,6 @@ from core.exporter import _copy_png_via_qt_clipboard, copy_seal_to_clipboard, in
 from core.models import create_default_document
 from core.renderer import _select_available_family, render_seal_pil
 
-if QApplication.instance() is None:
-    _SESSION_QAPP = QApplication([])
-else:
-    _SESSION_QAPP = QApplication.instance()
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    return app
-
 
 def test_macos_font_fallback_mapping() -> None:
     mac_fonts = {

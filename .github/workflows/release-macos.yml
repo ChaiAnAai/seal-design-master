@@ -48,8 +48,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          pytest tests/test_cross_platform.py tests/test_render_and_export.py tests/test_legacy_and_assets.py -q
-          pytest tests/test_agreement.py tests/test_ui_smoke.py -q
+          pytest tests -q
 
       - name: Build macOS .app & .dmg
         env:

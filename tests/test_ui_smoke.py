@@ -45,26 +45,9 @@ from ui.settings_dialog import SettingsDialog
 from ui.theme import apply_modern_theme
 
 
-# Ensure a full QApplication (subclass of QGuiApplication) exists before any
-# other test file's fixture creates a bare QGuiApplication in the same session.
-if QApplication.instance() is None:
-    _SESSION_QAPP = QApplication([])
-else:
-    _SESSION_QAPP = QApplication.instance()
-
-
-@pytest.fixture(scope="session")
-def qapp():
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    if isinstance(app, QApplication):
-        apply_modern_theme(app)
-    return app
-
-
 @pytest.fixture(scope="session")
 def bundled_fonts(qapp):
+    apply_modern_theme(qapp)
     return load_bundled_fonts()
 
 
